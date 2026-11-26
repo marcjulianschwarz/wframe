@@ -9,7 +9,7 @@ COPY --from=ghcr.io/astral-sh/uv:latest /uv /bin/uv
 WORKDIR /app
 
 # Copy uv configuration files
-COPY pyproject.toml uv.lock* ./
+COPY pyproject.toml uv.lock* .python-version ./
 
 # Install dependencies (production only — exclude dev tools like ruff/basedpyright)
 RUN uv sync --frozen --no-cache --no-dev
