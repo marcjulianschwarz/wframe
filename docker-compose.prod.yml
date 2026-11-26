@@ -9,7 +9,6 @@ services:
       - "127.0.0.1:9021:8000"
     networks:
       - wframe-internal
-      - secrets
     depends_on:
       postgres:
         condition: service_healthy
@@ -45,9 +44,6 @@ services:
       retries: 10
 
 networks:
-  # Self-hosted Infisical lives here; created by the infisical compose project.
-  secrets:
-    external: true
   # Private network for backend<->postgres, isolated from the proxy.
   wframe-internal:
 

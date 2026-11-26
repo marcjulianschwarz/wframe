@@ -132,7 +132,7 @@ export const en = {
   "store.dashboard.title": "Overview",
   "store.dashboard.description": "Weather, calendar, stats, and a daily quote.",
   "store.hn_zeitung.title": "HN Zeitung",
-  "store.hn_zeitung.description": "Newspaper-style top Hacker News stories with AI summaries.",
+  "store.hn_zeitung.description": "Newspaper-style top Hacker News stories.",
   "store.life.title": "Life",
   "store.life.description": "Conway's Game of Life — evolving cellular automaton.",
   "store.custom_url.title": "Custom URL",

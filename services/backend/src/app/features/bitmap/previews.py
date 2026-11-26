@@ -133,8 +133,6 @@ def _hn_preview() -> str:
             by="marcjulian",
             score=412,
             descendants=137,
-            summary="A small framework that renders selectable dashboards to "
-            + "1-bit BMPs for epaper displays driven by ESPHome boards.",
         ),
         Item(
             id=2,
@@ -143,8 +141,6 @@ def _hn_preview() -> str:
             by="dep_skeptic",
             score=288,
             descendants=95,
-            summary="Why pinning a five-year-old library is a slow-motion "
-            + "outage, with a worked example from password hashing.",
         ),
         Item(
             id=3,
@@ -153,8 +149,6 @@ def _hn_preview() -> str:
             by="weatherfan",
             score=201,
             descendants=44,
-            summary="A free forecast API with hourly and daily fields, ideal "
-            + "for hobby dashboards and ambient displays.",
         ),
         Item(
             id=4,
@@ -163,8 +157,6 @@ def _hn_preview() -> str:
             by="typenerd",
             score=156,
             descendants=60,
-            summary="How rendering bitmap fonts at native size keeps glyphs "
-            + "crisp once you threshold to pure black and white.",
         ),
     ]
     return render_html(items)
@@ -417,8 +409,8 @@ async def draft_preview_html(
         if not (calendar_url and calendar_url.strip()):
             return _calendar_preview()
         from app.features.bitmap.renderers.calendar import (
-            _fetch,
             _error_html,
+            _fetch,
             parse_ics,
             render_html,
             upcoming,

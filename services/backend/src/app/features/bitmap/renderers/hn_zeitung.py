@@ -9,18 +9,13 @@ from concurrent.futures import ThreadPoolExecutor, as_completed
 from datetime import datetime
 from html import escape
 from http.client import HTTPResponse
-from pathlib import Path
 from typing import ClassVar, cast
 
-from openai import OpenAI
 from pydantic import BaseModel, ConfigDict
 
 from app.features.bitmap.renderers.base import NATIVE_SIZE, SCALE, Size, html_to_bmp
-from app.settings import settings
 
-CACHE = Path(__file__).parent.parent / ".hn_cache.json"
 TOP_N = 4
-MODEL = "gpt-5-nano"
 
 
 class Story(BaseModel):
@@ -36,7 +31,7 @@ class Story(BaseModel):
 
 
 class Item(BaseModel):
-    """A processed, summarized story — what gets cached and rendered."""
+    """A story as it is rendered."""
 
     id: int
     title: str = ""
@@ -44,13 +39,6 @@ class Item(BaseModel):
     by: str = ""
     score: int = 0
     descendants: int = 0
-    summary: str = ""
-
-
-def get_client() -> OpenAI:
-    if not settings.OPENAI_API_KEY:
-        raise RuntimeError("OPENAI_API_KEY not configured")
-    return OpenAI(api_key=settings.OPENAI_API_KEY)
 
 
 def fetch_json(url: str, timeout: int = 10) -> object:
@@ -70,69 +58,19 @@ def fetch_story(sid: int) -> Story | None:
     return Story.model_validate(raw)
 
 
-def fetch_article_text(url: str) -> str:
-    try:
-        req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0 wframe"})
-        with cast("HTTPResponse", urllib.request.urlopen(req, timeout=10)) as r:
-            return r.read(200_000).decode("utf-8", errors="ignore")
-    except Exception:
-        return ""
-
-
-def summarize(client: OpenAI, story: Story, body: str) -> str:
-    title = story.title
-    url = story.url
-    raw = body[:30000]
-    prompt = (
-        "You are writing for a printed newspaper-style epaper. "
-        "Summarize the article in 2-3 short sentences, max 45 words total. "
-        "Plain prose only — no markdown, no bullets, no headlines. "
-        "If article text is missing, infer from title and URL."
-    )
-    user = f"Title: {title}\nURL: {url}\n\nArticle:\n{raw}"
-    try:
-        resp = client.responses.create(model=MODEL, instructions=prompt, input=user)
-        return resp.output_text.strip()
-    except Exception as e:
-        return f"(summary unavailable: {e})"
-
-
-def load_cache() -> dict[str, Item]:
-    if CACHE.exists():
-        try:
-            raw = cast("dict[str, object]", json.loads(CACHE.read_text()))
-            return {k: Item.model_validate(v) for k, v in raw.items()}
-        except Exception:
-            return {}
-    return {}
-
-
-def save_cache(c: dict[str, Item]) -> None:
-    _ = CACHE.write_text(json.dumps({k: v.model_dump() for k, v in c.items()}))
-
-
-def process_story(client: OpenAI, sid: int, cache: dict[str, Item]) -> Item | None:
+def process_story(sid: int) -> Item | None:
     try:
         story = fetch_story(sid)
         if not story:
             return None
-        key = str(sid)
-        if key in cache and cache[key].title == story.title:
-            return cache[key]
-        url = story.url
-        body = fetch_article_text(url) if url else ""
-        summary = summarize(client, story, body)
-        item = Item(
+        return Item(
             id=sid,
             title=story.title,
-            url=url,
+            url=story.url,
             by=story.by,
             score=story.score,
             descendants=story.descendants,
-            summary=summary,
         )
-        cache[key] = item
-        return item
     except Exception as e:
         print(f"story {sid} fail: {e}")
         return None
@@ -211,9 +149,6 @@ def render_html(items: list[Item]) -> str:
     margin-bottom: 7px;
     text-transform: uppercase;
   }
-  article .summary {
-    font-size: 13px; line-height: 1.5; font-weight: 400;
-  }
   .footer {
     margin-top: 18px; padding-top: 13px;
     border-top: 2px solid #000;
@@ -255,7 +190,6 @@ def render_html(items: list[Item]) -> str:
         <div class="num">No. {i:02d}</div>
         <h2>{title}</h2>
         <div class="meta">{meta}</div>
-        <div class="summary">{escape(it.summary)}</div>
       </article>
 """)
     parts.append(f"""    </div>
@@ -270,18 +204,15 @@ def render_html(items: list[Item]) -> str:
 
 
 def _build_items() -> list[Item]:
-    client = get_client()
     ids = fetch_top_story_ids()
-    cache = load_cache()
     results: dict[int, Item] = {}
     with ThreadPoolExecutor(max_workers=5) as ex:
-        futures = {ex.submit(process_story, client, sid, cache): sid for sid in ids}
+        futures = {ex.submit(process_story, sid): sid for sid in ids}
         for f in as_completed(futures):
             sid = futures[f]
             r = f.result()
             if r:
                 results[sid] = r
-    save_cache(cache)
     return [results[sid] for sid in ids if sid in results]
 
 

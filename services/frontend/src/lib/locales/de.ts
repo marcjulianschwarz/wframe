@@ -129,7 +129,7 @@ export const de: Record<keyof typeof en, string> = {
   "store.dashboard.description": "Wetter, Kalender, Statistiken und ein tägliches Zitat.",
   "store.hn_zeitung.title": "HN Zeitung",
   "store.hn_zeitung.description":
-    "Top-Hacker-News-Geschichten im Zeitungsstil mit KI-Zusammenfassungen.",
+    "Top-Hacker-News-Geschichten im Zeitungsstil.",
   "store.life.title": "Life",
   "store.life.description": "Conways Spiel des Lebens — ein sich entwickelnder Zellularautomat.",
   "store.custom_url.title": "Eigene URL",

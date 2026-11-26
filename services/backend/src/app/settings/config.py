@@ -1,23 +1,14 @@
 import os
 from functools import cached_property
-from typing import ClassVar, Literal
+from typing import ClassVar, Literal, Self
 
-from dotenv import load_dotenv
+from pydantic import model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
-
-from app.settings.infisical import inject_infisical_secrets
 
 Environment = Literal["LOCAL", "DEV", "PROD"]
 
 _env = os.getenv("ENVIRONMENT")
 _env_files = (".env", f".env.{_env}") if _env else ".env"
-
-# Order matters: load .env first so the INFISICAL_* creds are present, then pull
-# the remaining secrets from Infisical, then let Settings() read os.environ.
-load_dotenv(".env")
-if _env:
-    load_dotenv(f".env.{_env}")
-inject_infisical_secrets()
 
 
 class Settings(BaseSettings):
@@ -52,7 +43,6 @@ class Settings(BaseSettings):
     DB_PORT: int = 5432
     DB_POOL_SIZE: int = 5
 
-    OPENAI_API_KEY: str = ""
     # Optional. Lifts the GitHub API rate limit from 60 to 5,000 req/hr for the
     # github dashboard. Only public data is read, so any token (or none) works.
     GITHUB_TOKEN: str = ""
@@ -61,6 +51,12 @@ class Settings(BaseSettings):
     JWT_SECRET: str = "dev-insecure-change-me"
     JWT_ALGORITHM: str = "HS256"
     JWT_EXPIRE_MINUTES: int = 60 * 24 * 14  # 14 days
+
+    @model_validator(mode="after")
+    def check_jwt_secret(self) -> Self:
+        if self.ENVIRONMENT == "PROD" and self.JWT_SECRET == "dev-insecure-change-me":
+            raise ValueError("JWT_SECRET must be set in production")
+        return self
 
     @cached_property
     def database_url(self) -> str:
